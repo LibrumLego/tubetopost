@@ -14,7 +14,7 @@
 
 ## 먼저 둘러보기
 
-1. [로그인 없는 데모](https://tubetopost.vercel.app/demo) — 샘플 글을 살펴보고 제목과 Markdown을 브라우저에서 편집합니다. 실제 생성 요청이나 저장은 하지 않습니다.
+1. [로그인 없는 데모](https://tubetopost.vercel.app/demo) — 검수한 샘플 글을 살펴보고 제목을 브라우저에서 수정하며 Markdown 복사를 체험합니다. 실제 생성 요청이나 저장은 하지 않습니다.
 2. [검수해 공개한 글](https://tubetopost.vercel.app/post/exploring-procrastin) — 원문 대조 후 공개한 결과물입니다.
 3. [기술 사례 설명](https://tubetopost.vercel.app/project) — 비동기 작업, 저장 충돌, 권한과 비용 제어의 설계 선택을 확인합니다.
 4. [GitHub 소스 코드](https://github.com/LibrumLego/tubetopost)
@@ -33,7 +33,7 @@
 </table>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16.4.3-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16.4.3">
+  <img src="https://img.shields.io/badge/Next.js-16.4.6-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16.4.6">
   <img src="https://img.shields.io/badge/React-19.3.0-149ECA?logo=react&logoColor=white" alt="React 19.3.0">
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
   <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Edge%20Functions-3FCF8E?logo=supabase&logoColor=white" alt="Supabase Postgres and Edge Functions">

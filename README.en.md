@@ -27,7 +27,7 @@ TubeToPost connects video URL submission, caption retrieval, asynchronous draft 
 
 ## Portfolio walkthrough
 
-1. [Login-free demo](https://tubetopost.vercel.app/demo) — edit the sample title and Markdown in the browser. It does not call the generation API or save changes.
+1. [Login-free demo](https://tubetopost.vercel.app/demo) — explore a reviewed sample article, edit its title in the browser, and copy Markdown. It does not call the generation API or save changes.
 2. [Reviewed public article](https://tubetopost.vercel.app/post/exploring-procrastin) — read a result checked against its source video.
 3. [Engineering case study](https://tubetopost.vercel.app/project) — see the design decisions for background jobs, edit conflicts, access control, and cost limits.
 4. [GitHub source](https://github.com/LibrumLego/tubetopost)

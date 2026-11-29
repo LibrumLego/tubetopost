@@ -31,6 +31,7 @@ test('public Markdown rendering removes stored scripts, handlers, forms and unsa
   for (const bad of ['<script', 'onerror', 'onload', 'javascript:', '<iframe', '<form', '<svg', '<img']) assert.equal(html.includes(bad), false, bad);
   assert.ok(html.includes('<h2>Heading</h2>'));
   assert.ok(html.includes('href="https://example.test"'));
+  assert.ok(html.includes('rel="noopener noreferrer nofollow ugc"'));
 });
 test('SSRF URLs and auth open redirects remain rejected', () => {
   for (const url of ['http://127.0.0.1/watch?v=arj7oStGLkU', 'https://www.youtube.com.evil.test/watch?v=arj7oStGLkU', 'https://user:pass@www.youtube.com/watch?v=arj7oStGLkU', 'file:///etc/passwd', 'https://www.youtube.com:8080/watch?v=arj7oStGLkU']) assert.equal(parseYouTubeUrl(url), null);

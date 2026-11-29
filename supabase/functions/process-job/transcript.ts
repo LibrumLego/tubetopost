@@ -1,6 +1,42 @@
 import { TranscriptError, type Segment } from "./types.ts";
 export { TranscriptError } from "./types.ts";
 
+const MAX_WATCH_HTML_BYTES = 2_000_000;
+const MAX_CAPTIONS_JSON_BYTES = 1_000_000;
+const MAX_CAPTION_EVENTS = 10_000;
+
+export async function readTextLimited(response: Response, maxBytes: number): Promise<string> {
+  const declared = response.headers.get("content-length");
+  if (declared && /^\d+$/.test(declared) && Number(declared) > maxBytes) {
+    throw new TranscriptError("TRANSCRIPT_TOO_LONG");
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new TranscriptError("TRANSCRIPT_TOO_LONG");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
 interface CaptionTrack { baseUrl: string; languageCode: string; kind?: string }
 interface Player { captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: CaptionTrack[] } }; videoDetails?: { lengthSeconds?: string } }
 
@@ -26,6 +62,7 @@ export function extractPlayer(html: string): Player {
 
 export function parseCaptions(data: { events?: { tStartMs?: number; segs?: { utf8?: string }[] }[] }): Segment[] {
   if (!Array.isArray(data.events)) throw new TranscriptError("EMPTY_CAPTIONS");
+  if (data.events.length > MAX_CAPTION_EVENTS) throw new TranscriptError("TRANSCRIPT_TOO_LONG");
   const segments: Segment[] = [];
   for (const event of data.events) {
     const text = event.segs?.map((part) => part.utf8 ?? "").join("").replace(/\s+/g, " ").trim();
@@ -42,7 +79,7 @@ export async function fetchTranscript(videoId: string) {
       headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "ko,en;q=0.8" }, signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new TranscriptError("VIDEO_UNAVAILABLE");
-    const player = extractPlayer(await response.text());
+    const player = extractPlayer(await readTextLimited(response, MAX_WATCH_HTML_BYTES));
     const tracks = player.captions?.playerCaptionsTracklistRenderer?.captionTracks;
     if (!tracks?.length) throw new TranscriptError("NO_CAPTIONS");
     const track = tracks.find((t) => t.languageCode === "ko" && t.kind !== "asr") ?? tracks.find((t) => t.languageCode === "ko") ?? tracks.find((t) => t.kind !== "asr") ?? tracks[0];
@@ -51,7 +88,7 @@ export async function fetchTranscript(videoId: string) {
     url.searchParams.set("fmt", "json3");
     const captions = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: "error" });
     if (!captions.ok) throw new TranscriptError("CAPTIONS_UNAVAILABLE");
-    const segments = parseCaptions(await captions.json());
+    const segments = parseCaptions(JSON.parse(await readTextLimited(captions, MAX_CAPTIONS_JSON_BYTES)));
     const transcript = segments.map((s) => s.text).join(" ");
     // Bound MVP cost. Longer videos need the future chunk/summarize pipeline.
     if (transcript.length > 50000) throw new TranscriptError("TRANSCRIPT_TOO_LONG");
@@ -84,7 +121,7 @@ export async function fetchYoutubeDuration(videoId: string) {
       headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "ko,en;q=0.8" }, signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error();
-    const duration = Number(extractPlayer(await response.text()).videoDetails?.lengthSeconds);
+    const duration = Number(extractPlayer(await readTextLimited(response, MAX_WATCH_HTML_BYTES)).videoDetails?.lengthSeconds);
     if (!Number.isInteger(duration) || duration <= 0) throw new Error();
     if (duration > 1200) throw new TranscriptError("VIDEO_TOO_LONG");
     return duration;

@@ -15,7 +15,7 @@
 .globalHeader a:first-child { font-size: 19px; font-weight: 700; }
 .globalHeader a:last-child, .breadcrumb { font-size: 12px; color: var(--editor-muted); }
 .content { max-width: 1440px; padding: 40px 80px; margin: auto; display: flex; flex-direction: column; gap: 20px; }
-.heading { display: flex; justify-content: space-between; gap: 16px; align-items: center; position: sticky; top: 0; background: var(--editor-canvas); z-index: 10; padding: 8px 0; }
+.heading { display: flex; justify-content: space-between; gap: 16px; align-items: center; position: sticky; top: 56px; background: var(--editor-canvas); z-index: 10; padding: 8px 0; }
 .heading h1 { font-size: 30px; font-weight: 700; line-height: 42px; }
 .status { padding: 6px 10px; border-radius: 6px; background: var(--editor-tint); color: #276851; font-size: 12px; line-height: 20px; flex-shrink: 0; }
 .status[data-state="idle"], .status[data-state="saving"] { color: #69501d; background: #fff3d6; }
@@ -35,7 +35,7 @@
 .notice { background: var(--editor-tint); color: #5942a9; border-radius: 8px; padding: 12px; font-size: 12px; line-height: 20px; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .draftPanel, .previewPanel { min-width: 0; background: white; border: 1px solid var(--editor-line); border-radius: 12px; overflow: clip; }
-.previewPanel { position: sticky; top: 74px; }
+.previewPanel { position: sticky; top: 132px; }
 .desktopNav, .previewHeader { display: flex; gap: 20px; padding: 16px 20px; font-size: 13px; line-height: 20px; }
 .desktopNav button { padding: 6px 0; min-height: 32px; cursor: pointer; color: var(--editor-muted); border-bottom: 2px solid transparent; }
 .desktopNav button[aria-pressed="true"] { color: var(--editor-brand); border-bottom-color: var(--editor-brand); }
@@ -49,7 +49,7 @@
 .markdownHelp { padding: 10px 16px; border-top: 1px solid var(--editor-line); background: white; color: var(--editor-muted); font-size: 12px; line-height: 20px; }
 .article { padding: 32px; font-size: 16px; line-height: 30px; overflow-wrap: anywhere; word-break: normal; }
 .article .provenance { margin: 0 0 18px; font-size: 12px; line-height: 20px; color: var(--editor-brand); }
-.article h1 { font-size: 26px; line-height: 38px; font-weight: 700; margin: 0 0 24px; text-wrap: balance; }
+.article .articleTitle { font-size: 26px; line-height: 38px; font-weight: 700; margin: 0 0 24px; text-wrap: balance; }
 .article h2 { font-size: 19px; line-height: 30px; font-weight: 700; margin: 28px 0 14px; }
 .article h3 { font-size: 17px; font-weight: 700; margin: 24px 0 12px; }
 .article p { margin: 0 0 18px; }
@@ -64,7 +64,7 @@
 .article :is(th,td) { padding: 8px; border: 1px solid var(--editor-line); }
 .transcript { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 600px; overflow: auto; font-size: 14px; line-height: 27px; }
 .fields h2, .publication h2 { font-size: 13px; line-height: 22px; font-weight: 500; }
-.publication { padding: 20px; border: 1px solid var(--editor-line); background: white; border-radius: 12px; scroll-margin-top: 90px; }
+.publication { padding: 20px; border: 1px solid var(--editor-line); background: white; border-radius: 12px; scroll-margin-top: 140px; }
 .publicationRow { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .publication p { color: var(--editor-muted); font-size: 12px; line-height: 20px; margin-top: 6px; }
 .publicBadge { background: var(--editor-tint); padding: 3px 8px; border-radius: 6px; margin-left: 8px; font-size: 12px; }
@@ -83,7 +83,7 @@
   .content { padding: 28px 20px; gap: 20px; }
   .globalHeader { padding: 0 20px; }
   .heading h1 { font-size: 26px; line-height: 38px; }
-  .mobileNav { display: flex; gap: 8px; position: sticky; top: 60px; background: var(--editor-canvas); padding: 8px 0; z-index: 9; }
+  .mobileNav { display: flex; gap: 8px; position: sticky; top: 110px; background: var(--editor-canvas); padding: 8px 0; z-index: 9; }
   .mobileNav button { flex: 1; min-height: 44px; }
   .columns { display: block; }
   .columns[data-view="preview"] .draftPanel { display: none; }
@@ -95,5 +95,5 @@
   .textarea { min-height: 460px; font-size: 16px; line-height: 28px; }
   .titleInput { font-size: 16px; }
   .article { padding: 24px; }
-  .article h1 { font-size: 24px; line-height: 36px; }
+  .article .articleTitle { font-size: 24px; line-height: 36px; }
 }

@@ -70,10 +70,20 @@ export function createGenerator(apiKey: string, recordUsage: (model: string, inp
       for (let i = 0; i < outline.sections.length; i += 2) {
         const batch = await Promise.allSettled(outline.sections.slice(i, i + 2).map(async (section) => {
           const sectionIndex = i + outline.sections.slice(i, i + 2).indexOf(section);
-          const nextStart = outline.sections[sectionIndex + 1]?.source_timestamp ?? Infinity;
           const start = sectionIndex === 0 ? 0 : section.source_timestamp;
-          let excerpt = segments.filter((s) => s.start >= start && s.start < nextStart);
-          if (!excerpt.length) excerpt = segments.filter(s => Math.abs(s.start-section.source_timestamp)<=3);
+          const nextStart = outline.sections.slice(sectionIndex + 1).find((s) => s.source_timestamp > start)?.source_timestamp ?? Infinity;
+          let rangeSegments = segments.filter((s) => s.start >= start && s.start < nextStart);
+          if (!rangeSegments.length) rangeSegments = segments.filter(s => Math.abs(s.start - section.source_timestamp) <= 3);
+          const groupIndices = outline.sections
+            .map((s, idx) => (s.source_timestamp === section.source_timestamp ? idx : -1))
+            .filter((idx) => idx >= 0);
+          let excerpt = rangeSegments;
+          if (groupIndices.length > 1 && rangeSegments.length >= groupIndices.length) {
+            const pos = groupIndices.indexOf(sectionIndex);
+            const sliceStart = Math.floor((pos * rangeSegments.length) / groupIndices.length);
+            const sliceEnd = Math.floor(((pos + 1) * rangeSegments.length) / groupIndices.length);
+            excerpt = rangeSegments.slice(sliceStart, sliceEnd);
+          }
           const sourceUrl = `https://www.youtube.com/watch?v=${videoId}&t=${Math.floor(section.source_timestamp)}`;
           const raw = await call("이 섹션에 제공된 자막 구간에서 확인되는 내용만 Markdown 본문으로 작성한다. 분량은 최대 600자, 근거가 적으면 짧게 쓴다. 목차의 핵심 내용도 현재 구간에 근거가 없으면 생략한다. H1/H2 제목과 링크는 포함하지 않는다. 다른 섹션과 같은 설명을 반복하지 않는다. 근거 없는 해결책이나 평가를 추가하지 않는다.", JSON.stringify({ title: outline.title, section, transcript: excerpt }));
           const body = cleanSection(raw);
@@ -112,7 +122,8 @@ export function isOutline(value: unknown): value is Outline {
       && typeof s.source_timestamp === "number" && Number.isFinite(s.source_timestamp) && s.source_timestamp >= 0);
 }
 export function isSeoMeta(value: unknown): value is SeoMeta {
-  return object(value) && typeof value.meta_title === "string" && typeof value.meta_description === "string" && value.meta_description.trim().length > 0
+  return object(value) && typeof value.meta_title === "string" && value.meta_title.trim().length > 0
+    && typeof value.meta_description === "string" && value.meta_description.trim().length > 0 && value.meta_description.length <= 200
     && strings(value.keywords) && value.keywords.length >= 5 && value.keywords.length <= 8
     && typeof value.slug_suggestion === "string" && value.slug_suggestion.length <= 20 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value.slug_suggestion);
 }

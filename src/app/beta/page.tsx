@@ -25,7 +25,7 @@ export default function BetaPage() {
       <section className="space-y-3 leading-relaxed">
         <h2 className="text-xl font-semibold">개선을 위한 사용 측정</h2>
         <p>랜딩·로그인·앱·공개 글 화면의 조회와 유입 경로를 날짜별로 합산합니다. 이 측정에는 IP 주소, 방문자 식별자, 전체 방문 주소와 검색어를 저장하지 않으며, 외부 광고·분석 서비스로 전송하지 않습니다. 같은 브라우저 탭에서 같은 날짜의 화면 종류는 한 번만 집계하도록 기기 내 세션 저장소를 사용합니다. 브라우저의 추적 거부 설정(DNT)이 켜져 있으면 이 조회 집계를 보내지 않습니다.</p>
-        <p>가입 계정, 변환 작업·완료·실패, 공급자 사용량과 관심 등록 내용으로 서비스 품질과 비용을 확인합니다. 조회 집계는 고유 방문자 수가 아니며, 관심 등록은 구매나 결제를 뜻하지 않습니다.</p>
+        <p>가입 계정, 변환 작업·완료·실패와 공급자 사용량으로 서비스 품질과 비용을 확인합니다. 조회 집계는 고유 방문자 수가 아닙니다.</p>
       </section>
       <Link href="/" className="inline-block underline underline-offset-4">홈으로</Link>
     </main>

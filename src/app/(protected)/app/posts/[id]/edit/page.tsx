@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PostEditor } from "./post-editor";
 import { renderMarkdown } from "@/lib/markdown";
+import { getSiteOrigin } from "@/lib/site-url";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,7 +26,7 @@ async function EditPostContent({ params }: { params: Promise<{ id: string }> }) 
     .select("video_id,video_title,transcript")
     .eq("id", data.job_id).eq("user_id", user.id).maybeSingle();
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const appUrl = getSiteOrigin();
 
   return (
     <PostEditor

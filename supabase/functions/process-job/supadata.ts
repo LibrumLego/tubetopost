@@ -1,9 +1,14 @@
 import { TranscriptError, type Segment } from "./types.ts";
+import { readTextLimited } from "./transcript.ts";
+
+const MAX_SUPADATA_JSON_BYTES = 1_000_000;
+const MAX_SUPADATA_SEGMENTS = 10_000;
 
 export function parseSupadata(payload: unknown) {
   if (!payload || typeof payload !== "object" || !Array.isArray((payload as { content?: unknown }).content)) throw new TranscriptError("SUPADATA_INVALID_RESPONSE");
   const content = (payload as { content: unknown[] }).content;
   if (!content.length) return null;
+  if (content.length > MAX_SUPADATA_SEGMENTS) throw new TranscriptError("TRANSCRIPT_TOO_LONG");
   const segments: Segment[] = [];
   let lastEnd = 0;
   for (const entry of content) {
@@ -21,7 +26,7 @@ export function parseSupadata(payload: unknown) {
   return { transcript, segments, source: "supadata" as const, duration: null };
 }
 
-export async function fetchFromSupadata(videoId: string) {
+export async function fetchFromSupadata(videoId: string, videoTitle?: string) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new TranscriptError("INVALID_VIDEO_ID");
   const key = Deno.env.get("SUPADATA_API_KEY");
   if (!key) return null;
@@ -30,7 +35,9 @@ export async function fetchFromSupadata(videoId: string) {
   url.searchParams.set("mode", "native");
   url.searchParams.set("text", "false");
   // The provider otherwise chooses its first track, which can be a translation.
-  url.searchParams.set("lang", Deno.env.get("SUPADATA_TRANSCRIPT_LANG") ?? "en");
+  // Infer Korean captions for Korean-titled videos when no override is configured.
+  const defaultLang = videoTitle && /[가-힣]/.test(videoTitle) ? "ko" : "en";
+  url.searchParams.set("lang", Deno.env.get("SUPADATA_TRANSCRIPT_LANG") ?? defaultLang);
   let response: Response;
   try {
     response = await fetch(url, { headers: { "x-api-key": key }, redirect: "error", signal: AbortSignal.timeout(20000) });
@@ -40,6 +47,9 @@ export async function fetchFromSupadata(videoId: string) {
   if (response.status === 429) throw new TranscriptError("SUPADATA_LIMITED");
   if (!response.ok) throw new TranscriptError("SUPADATA_UNAVAILABLE");
   let payload: unknown;
-  try { payload = await response.json(); } catch { throw new TranscriptError("SUPADATA_INVALID_RESPONSE"); }
+  try { payload = JSON.parse(await readTextLimited(response, MAX_SUPADATA_JSON_BYTES)); } catch (error) {
+    if (error instanceof TranscriptError) throw error;
+    throw new TranscriptError("SUPADATA_INVALID_RESPONSE");
+  }
   return parseSupadata(payload);
 }

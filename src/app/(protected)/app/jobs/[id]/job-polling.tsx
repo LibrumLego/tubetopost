@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { JobStatus } from "@/types/jobs";
-import { JOB_STATUS_LABELS, isInProgress, youtubeThumbnail } from "@/lib/jobs/display";
+import { JOB_STATUS_LABELS, getJobFailureMessage, isInProgress, youtubeThumbnail } from "@/lib/jobs/display";
 
 interface JobDetail {
   retry_count?: number;
@@ -27,18 +27,6 @@ const STATUS_MESSAGES: Record<JobStatus, string> = {
   finalizing: "마무리하고 있어요",
   done: "완료되었어요",
   failed: "변환에 실패했어요",
-};
-
-const FAILURE_MESSAGES: Record<string, string> = {
-  JOB_TIMEOUT: "작업 응답이 없어 중단했습니다. 다시 시도할 수 있습니다.",
-  COST_LIMIT: "이 작업의 생성 비용 한도에 도달했습니다.",
-  SOURCE_TOO_SHORT: "자막 내용이 너무 짧아 근거 있는 글을 만들기 어렵습니다. 다른 영상을 시도해 주세요.",
-  DURATION_UNAVAILABLE: "영상 길이를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  TRANSCRIPT_PROVIDER_LIMITED: "자막 공급자의 요청 속도 또는 사용량 제한에 도달했어요. 잠시 후 다시 시도해 주세요.",
-  VIDEO_TOO_LONG: "자막이 20분 구간 또는 처리 가능한 분량을 초과했어요. 더 짧은 영상을 시도해 주세요.",
-  NO_TRANSCRIPT: "자막을 가져오지 못했어요. 자막이 있어도 YouTube에서 자동 추출을 제한할 수 있습니다. 다른 영상을 시도해 주세요.",
-  GENERATION_FAILED: "AI 생성에 일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
-  INTERNAL: "일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요.",
 };
 
 export function JobPolling({ initialJob }: { initialJob: JobDetail }) {
@@ -72,6 +60,12 @@ export function JobPolling({ initialJob }: { initialJob: JobDetail }) {
       try {
         const res = await fetch(`/api/jobs/${job.id}`, { cache: "no-store" });
         if (cancelled) return;
+        if (res.status === 401) {
+          cancelled = true;
+          clearInterval(interval);
+          router.replace("/login");
+          return;
+        }
         if (res.status === 404) {
           cancelled = true;
           clearInterval(interval);
@@ -93,7 +87,7 @@ export function JobPolling({ initialJob }: { initialJob: JobDetail }) {
 
   const percent = job.progress?.percent ?? (job.status === "failed" ? 100 : 0);
   const thumbnail = job.video_thumbnail_url ?? youtubeThumbnail(job.video_id);
-  const failureMessage = job.error ? FAILURE_MESSAGES[job.error.code] ?? job.error.message ?? FAILURE_MESSAGES.INTERNAL : null;
+  const failureMessage = getJobFailureMessage(job.error);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 sm:p-8">
@@ -122,16 +116,25 @@ export function JobPolling({ initialJob }: { initialJob: JobDetail }) {
         <p aria-live="polite" className="sr-only">{STATUS_MESSAGES[job.status]}</p>
       </div>
 
+      {job.status === "done" && !job.post_id && (
+        <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+          <p className="text-sm text-muted-foreground">이 작업으로 만든 글이 삭제되었습니다.</p>
+          <Link href="/app" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            작업 목록으로
+          </Link>
+        </div>
+      )}
+
       {job.status === "failed" && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
           <p className="text-sm text-destructive">{failureMessage}</p>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={retry} disabled={retrying || (job.retry_count ?? 0) >= 3}>{retrying ? "재시도 요청 중…" : "다시 시도"}</Button>
-            {retryError && <p role="alert" className="mt-2 text-sm text-destructive">{retryError}</p>}
-            <Link href="/app">
-              <Button variant="outline" size="sm">작업 목록으로</Button>
+            <Link href="/app" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              작업 목록으로
             </Link>
           </div>
+          {retryError && <p role="alert" className="mt-2 text-sm text-destructive">{retryError}</p>}
         </div>
       )}
     </div>

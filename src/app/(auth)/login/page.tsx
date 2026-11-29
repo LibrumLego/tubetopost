@@ -24,12 +24,14 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ error?: 
       <CardContent className="space-y-4">
         {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
         <LoginForm />
-        <p className="text-xs text-muted-foreground">로그인하면 이용약관에 동의한 것으로 간주합니다.</p>
+        <p className="text-xs text-muted-foreground">
+          로그인하면 <Link href="/beta" className="underline underline-offset-4">이용 안내 및 사용 측정 정책</Link>을 확인한 것으로 간주합니다.
+        </p>
       </CardContent>
     </Card>
   );
 }
 
 export default function LoginPage(props: { searchParams: Promise<{ error?: string }> }) {
-  return <main className="flex min-h-screen items-center justify-center p-4"><Suspense fallback={<p>로그인 화면을 준비하고 있습니다…</p>}><LoginContent {...props} /></Suspense></main>;
+  return <main className="flex flex-1 items-center justify-center p-4"><Suspense fallback={<p>로그인 화면을 준비하고 있습니다…</p>}><LoginContent {...props} /></Suspense></main>;
 }
