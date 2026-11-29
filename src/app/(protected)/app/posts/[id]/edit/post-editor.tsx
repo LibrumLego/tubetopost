@@ -35,6 +35,7 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
   const [urlCopied, setUrlCopied] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [retrySave, setRetrySave] = useState(0);
   const [copyLabel, setCopyLabel] = useState<"Markdown 복사" | "복사됨!">("Markdown 복사");
@@ -45,32 +46,67 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
   const latest = useRef({ title: initialPost.title, markdown: initialPost.content_markdown, isPublic: initialPost.is_public });
   const revision = useRef(initialPost.revision);
   const saveChain = useRef<Promise<void>>(Promise.resolve());
-  const blocked = useRef(false);
+  const blocked = useRef<null | "validation" | "network" | "conflict" | "deleting">(null);
   const inFlight = useRef(false);
+  const leaving = useRef(false);
 
   useEffect(() => {
     latest.current = { title, markdown, isPublic };
-    if (!inFlight.current && title === lastSaved.current.title && markdown === lastSaved.current.markdown && isPublic === lastSaved.current.isPublic) return;
+    const matchesSaved = title === lastSaved.current.title && markdown === lastSaved.current.markdown && isPublic === lastSaved.current.isPublic;
+    if (!inFlight.current && matchesSaved) {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (blocked.current !== "conflict" && blocked.current !== "deleting") {
+        blocked.current = null;
+        setSaveError(null);
+        setSaveState("saved");
+      }
+      return;
+    }
     if (saveTimer.current) clearTimeout(saveTimer.current);
+    // Allow automatic retry after validation errors once the user edits again.
+    if (blocked.current === "validation") {
+      blocked.current = null;
+      setSaveError(null);
+    }
     if (blocked.current) return;
     setSaveState("idle");
     const snapshot = { title, markdown, isPublic };
     saveTimer.current = setTimeout(() => {
       saveChain.current = saveChain.current.then(async () => {
         if (blocked.current) return;
+        if (!snapshot.title.trim()) {
+          blocked.current = "validation";
+          setSaveError("제목을 입력해 주세요. 비어 있는 제목은 저장되지 않습니다.");
+          setSaveState("error");
+          return;
+        }
+        if (!snapshot.markdown.trim()) {
+          blocked.current = "validation";
+          setSaveError("본문을 입력해 주세요. 비어 있는 본문은 저장되지 않습니다.");
+          setSaveState("error");
+          return;
+        }
         inFlight.current = true;
         setSaveState("saving"); setSaveError(null);
         try {
           const res = await fetch(`/api/posts/${initialPost.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: snapshot.title, content_markdown: snapshot.markdown, is_public: snapshot.isPublic, expected_revision: revision.current }),
-          signal: AbortSignal.timeout(15000),
-        });
-        const data = await res.json();
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: snapshot.title, content_markdown: snapshot.markdown, is_public: snapshot.isPublic, expected_revision: revision.current }),
+            signal: AbortSignal.timeout(15000),
+          });
+          const data = await res.json().catch(() => null);
           if (!res.ok) {
-            blocked.current = true; setConflict(res.status === 409);
-            setSaveError(data.error?.message ?? "저장하지 못했습니다."); setSaveState("error"); return;
+            const isConflict = res.status === 409;
+            const isValidation = res.status === 400 || res.status === 413;
+            blocked.current = isConflict ? "conflict" : isValidation ? "validation" : "network";
+            setConflict(isConflict);
+            const fallbackMessage = res.status === 413
+              ? "글 분량이 저장 한도를 초과했습니다. 본문을 조금 줄여 주세요."
+              : "저장하지 못했습니다.";
+            setSaveError(data?.error?.message ?? fallbackMessage);
+            setSaveState("error");
+            return;
           }
           revision.current = data.post.revision;
           lastSaved.current = snapshot;
@@ -81,7 +117,7 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
           const isLatest = latest.current.title === snapshot.title && latest.current.markdown === snapshot.markdown && latest.current.isPublic === snapshot.isPublic;
           setSaveState(isLatest ? "saved" : "idle");
         } catch {
-          blocked.current = true; setSaveError("연결 문제로 저장 결과를 확인하지 못했습니다. 변경 내용은 화면에 남아 있습니다."); setSaveState("error");
+          blocked.current = "network"; setSaveError("연결 문제로 저장 결과를 확인하지 못했습니다. 변경 내용은 화면에 남아 있습니다."); setSaveState("error");
         } finally { inFlight.current = false; }
       });
     }, 1500);
@@ -90,6 +126,7 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
 
   useEffect(() => {
     function protect(e: BeforeUnloadEvent) {
+      if (leaving.current) return;
       if (inFlight.current || JSON.stringify(latest.current) !== JSON.stringify(lastSaved.current)) { e.preventDefault(); }
     }
     window.addEventListener("beforeunload", protect);
@@ -121,10 +158,25 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
 
   function deletePost() {
     if (!confirm("이 글을 삭제할까요? 되돌릴 수 없습니다.")) return;
+    setDeleteError(null);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    const prevBlock = blocked.current;
+    blocked.current = "deleting";
     startDelete(async () => {
-      const res = await fetch(`/api/posts/${initialPost.id}`, { method: "DELETE" });
-      if (res.ok) router.push("/app");
-      else alert("삭제에 실패했습니다.");
+      try {
+        const res = await fetch(`/api/posts/${initialPost.id}`, { method: "DELETE", signal: AbortSignal.timeout(15000) });
+        if (res.ok) {
+          leaving.current = true;
+          router.push("/app");
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        blocked.current = prevBlock;
+        setDeleteError(data?.error?.message ?? "삭제에 실패했습니다.");
+      } catch {
+        blocked.current = prevBlock;
+        setDeleteError("네트워크 오류로 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      }
     });
   }
 
@@ -134,7 +186,13 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
   return (
     <div className={styles.workspace}>
       <div className={styles.content}>
-        <a className={styles.breadcrumb} href="/app" onClick={(e) => { if (saveState !== "saved" && !confirm("저장되지 않은 변경이 있습니다. 작업 목록으로 이동할까요?")) e.preventDefault(); }}>← 내 작업 / 글 편집</a>
+        <a className={styles.breadcrumb} href="/app" onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          if (saveState !== "saved") {
+            if (!confirm("저장되지 않은 변경이 있습니다. 작업 목록으로 이동할까요?")) { e.preventDefault(); return; }
+            leaving.current = true;
+          }
+        }}>← 내 작업 / 글 편집</a>
         <div className={styles.heading}>
           <h1>글 다듬기</h1>
           <span className={styles.status} data-state={saveState} role="status"><span aria-hidden="true">●</span> {conflict ? "저장 충돌" : saveLabel}</span>
@@ -145,10 +203,11 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
           <Button className={styles.primary} onClick={() => { document.getElementById("publication-settings")?.scrollIntoView({ behavior: "smooth", block: "center" }); document.getElementById("publish-toggle")?.focus({ preventScroll: true }); }}>공개 설정</Button>
         </div>
         {copyError && <p role="alert" className={styles.error}>{copyError}</p>}
+        {deleteError && <p role="alert" className={styles.error}>{deleteError}</p>}
         {saveError && <div role="alert" className={styles.error}>
           <p>{saveError}</p>
-          {conflict ? <Button variant="outline" onClick={() => { if (confirm("화면의 변경을 버리고 최신 글을 불러올까요?")) location.reload(); }}>최신 글 불러오기</Button>
-            : <Button variant="outline" onClick={() => { blocked.current = false; setRetrySave(n => n + 1); }}>저장 다시 시도</Button>}
+          {conflict ? <Button variant="outline" onClick={() => { if (confirm("화면의 변경을 버리고 최신 글을 불러올까요?")) { leaving.current = true; location.reload(); } }}>최신 글 불러오기</Button>
+            : <Button variant="outline" onClick={() => { blocked.current = null; setRetrySave(n => n + 1); }}>저장 다시 시도</Button>}
           <p>Markdown 복사로 변경 내용을 보관할 수 있습니다.</p>
         </div>}
         <section className={styles.sourceCard} aria-label="원본 영상">
@@ -156,12 +215,12 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
           {source && /^[\w-]{11}$/.test(source.videoId) && <a className={styles.linkButton} href={`https://www.youtube.com/watch?v=${source.videoId}`} target="_blank" rel="noopener noreferrer">원본 영상 열기 ↗</a>}
         </section>
         <p className={styles.notice}>AI가 만든 초안입니다. 공개 전 원본의 내용과 표현을 확인해 주세요.</p>
-        <div className={styles.mobileNav} aria-label="편집 화면 선택">
+        <div role="group" className={styles.mobileNav} aria-label="편집 화면 선택">
           {(["edit", "preview", "source"] as const).map((key, i) => <Button className={view === key ? styles.primary : styles.button} variant="outline" key={key} aria-pressed={view === key} aria-controls={key === "preview" ? "preview-panel" : "draft-panel"} onClick={() => setView(key)}>{["편집", "미리보기", "원본"][i]}</Button>)}
         </div>
         <div className={styles.columns} data-view={view}>
           <section className={styles.draftPanel} id="draft-panel" aria-label={view === "source" ? "원본 자막" : "초안 편집"}>
-            <div className={styles.desktopNav} aria-label="편집 또는 원본 선택">
+            <div role="group" className={styles.desktopNav} aria-label="편집 또는 원본 선택">
               <button type="button" aria-pressed={view !== "source"} onClick={() => setView("edit")}>초안 편집</button>
               <button type="button" aria-pressed={view === "source"} onClick={() => setView("source")}>원본 자막</button>
             </div>
@@ -180,7 +239,7 @@ export function PostEditor({ initialPost, appUrl, source = null }: { initialPost
             <div className={styles.previewHeader}><span>읽기 미리보기</span><span>{savedAt ? `${savedAt} 저장 기준` : "서버에 저장된 내용"}</span></div>
             <article className={styles.article}>
               <p className={styles.provenance}>AI에서 시작한 글 · 원본 대조 필요</p>
-              <h1>{savedTitle || "제목 없음"}</h1>
+              <p className={styles.articleTitle}>{savedTitle || "제목 없음"}</p>
               <div dangerouslySetInnerHTML={{ __html: html }} />
             </article>
           </section>

@@ -9,7 +9,7 @@ export function renderMarkdown(markdown: string): string {
     allowedSchemes: ["https", "http"],
     allowProtocolRelative: false,
     transformTags: {
-      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
+      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer nofollow ugc" }),
       h1: "h2",
     },
   });

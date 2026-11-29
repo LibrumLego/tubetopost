@@ -8,6 +8,18 @@ import { renderMarkdown } from "./markdown.ts";
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
+function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  const len = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 export async function handler(request: Request): Promise<Response> {
   if (request.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -16,7 +28,8 @@ export async function handler(request: Request): Promise<Response> {
   if (!key || !url || !workerSecret) return json({ error: "NOT_CONFIGURED" }, 503);
   // Use a dedicated shared secret because Supabase auto-injected keys
   // may not match the Legacy JWT the Next.js app has in its env.
-  if (request.headers.get("authorization") !== `Bearer ${workerSecret}`) return json({ error: "UNAUTHORIZED" }, 401);
+  const authHeader = request.headers.get("authorization") ?? "";
+  if (!timingSafeEqual(authHeader, `Bearer ${workerSecret}`)) return json({ error: "UNAUTHORIZED" }, 401);
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) return json({ error: "NOT_CONFIGURED" }, 503);
   let jobId: string;
@@ -61,7 +74,7 @@ export async function handler(request: Request): Promise<Response> {
       const duration = await fetchYoutubeDuration(job!.video_id);
       stage = "transcript";
       await reserveTranscriptCredit();
-      const transcript = await fetchFromSupadata(job!.video_id) ?? await fetchTranscript(job!.video_id);
+      const transcript = await fetchFromSupadata(job!.video_id, meta.title) ?? await fetchTranscript(job!.video_id);
       await transition("generating", { video_title: meta.title, video_thumbnail_url: meta.thumbnail, video_duration_sec: duration, transcript: transcript.transcript, transcript_source: transcript.source });
       const inputRate = Number(Deno.env.get("OPENAI_INPUT_USD_PER_MILLION"));
       const outputRate = Number(Deno.env.get("OPENAI_OUTPUT_USD_PER_MILLION"));
@@ -103,13 +116,17 @@ export async function handler(request: Request): Promise<Response> {
           : error.message === "VIDEO_TOO_LONG" || error.message === "TRANSCRIPT_TOO_LONG" ? "VIDEO_TOO_LONG" : "NO_TRANSCRIPT"
         : error instanceof LlmError ? ["SERVICE_LIMIT", "COST_LIMIT", "JOB_TIMEOUT", "SOURCE_TOO_SHORT"].includes(error.message) ? error.message : "GENERATION_FAILED" : "INTERNAL";
       const message = code === "SERVICE_LIMIT" ? "무료 베타의 전체 처리 한도에 도달했습니다. 나중에 다시 시도해 주세요."
+        : code === "COST_LIMIT" ? "이 작업의 생성 비용 한도에 도달했습니다."
+        : code === "JOB_TIMEOUT" ? "작업 응답이 없어 중단했습니다. 다시 시도할 수 있습니다."
+        : code === "SOURCE_TOO_SHORT" ? "자막 내용이 너무 짧아 근거 있는 글을 만들기 어렵습니다. 다른 영상을 시도해 주세요."
+        : code === "DURATION_UNAVAILABLE" ? "영상 길이를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요."
         : code === "TRANSCRIPT_PROVIDER_LIMITED" ? "자막 공급자의 속도 또는 사용량 제한에 도달했습니다."
         : code === "VIDEO_TOO_LONG" ? "자막이 20분 구간 또는 처리 가능한 분량을 초과했습니다."
         : code === "NO_TRANSCRIPT" ? "자막을 가져오지 못했습니다. 자동 추출이 제한될 수 있습니다."
         : "변환에 실패했습니다. 잠시 후 다시 시도해 주세요.";
       const failed = await supabase.from("jobs").update({ status: "failed", error_code: code, error_stage: stage, error_message: message, completed_at: new Date().toISOString() })
-        .eq("id", jobId).eq("status", state).eq("attempt_id", attemptId);
-      // Conditional failure cannot overwrite an already committed done result.
+        .eq("id", jobId).eq("status", state).eq("attempt_id", attemptId).gt("lease_expires_at", new Date().toISOString());
+      // Conditional failure cannot overwrite a committed result or a lease-expired attempt awaiting recovery.
       if (failed.error) console.error("[process-job] failure status could not be saved", jobId);
       console.error("[process-job] failed", jobId, code, stage, error instanceof LlmError ? error.message : "");
     }

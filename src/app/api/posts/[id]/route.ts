@@ -60,7 +60,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return apiError("INVALID_REQUEST", "본문이 올바르지 않습니다.", 400);
     }
     patch.content_markdown = input.content_markdown;
-    patch.content_html = renderMarkdown(input.content_markdown);
+    // Defer Markdown rendering until after DB ownership, revision and rate-limit checks pass.
+    // The posts_guard_content trigger overwrites stored content_html with inert escaped text.
+    patch.content_html = "pending";
   }
   if (input.is_public !== undefined) {
     if (typeof input.is_public !== "boolean") return apiError("INVALID_REQUEST", "공개 설정이 올바르지 않습니다.", 400);

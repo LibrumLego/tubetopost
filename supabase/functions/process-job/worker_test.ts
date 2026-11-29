@@ -2,7 +2,7 @@ import { extractPlayer, parseCaptions } from "./transcript.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { handler } from "./handler.ts";
 import { isOutline, isSeoMeta, normalizeSeoSlug, cleanSection, createGenerator } from "./llm.ts";
-import { parseSupadata } from "./supadata.ts";
+import { fetchFromSupadata, parseSupadata } from "./supadata.ts";
 
 function assert(condition: unknown, message = "Assertion failed"): asserts condition { if (!condition) throw new Error(message); }
 
@@ -25,6 +25,8 @@ Deno.test("rendered HTML removes scripts, handlers and dangerous link schemes", 
 Deno.test("LLM output schemas reject malformed structures", () => {
   assert(!isOutline({ title: "title", sections: [{ heading: "bad" }] }));
   assert(!isSeoMeta({ meta_title: "title", meta_description: "desc", keywords: [], slug_suggestion: "../bad" }));
+  assert(!isSeoMeta({ meta_title: "   ", meta_description: "desc", keywords: ["a", "b", "c", "d", "e"], slug_suggestion: "valid-slug" }));
+  assert(!isSeoMeta({ meta_title: "title", meta_description: "a".repeat(201), keywords: ["a", "b", "c", "d", "e"], slug_suggestion: "valid-slug" }));
 });
 
 Deno.test("SEO slug length is bounded locally without accepting unsafe paths", () => {
@@ -136,6 +138,28 @@ Deno.test("provider rejects malformed, excessive and long captions without inven
   assert(parseSupadata({ content: [] }) === null);
   const value = parseSupadata({ content: [{ text: "caption", offset: 1500, duration: 500 }] });
   assert(value?.segments[0].start === 1.5 && value.duration === null);
+});
+
+Deno.test("supadata infers Korean captions for Korean titles and honors explicit lang override", async () => {
+  Deno.env.set("SUPADATA_API_KEY", "test-supadata");
+  Deno.env.delete("SUPADATA_TRANSCRIPT_LANG");
+  const original = globalThis.fetch;
+  const requestedLangs: (string | null)[] = [];
+  globalThis.fetch = async (input) => {
+    requestedLangs.push(new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url).searchParams.get("lang"));
+    return Response.json({ content: [{ text: "caption", offset: 0, duration: 1000 }] });
+  };
+  try {
+    await fetchFromSupadata("dQw4w9WgXcQ", "타입스크립트 핵심 정리");
+    await fetchFromSupadata("dQw4w9WgXcQ", "English Talk");
+    Deno.env.set("SUPADATA_TRANSCRIPT_LANG", "ja");
+    await fetchFromSupadata("dQw4w9WgXcQ", "타입스크립트 핵심 정리");
+    assert(requestedLangs.join(",") === "ko,en,ja", `unexpected langs: ${requestedLangs.join(",")}`);
+  } finally {
+    globalThis.fetch = original;
+    Deno.env.delete("SUPADATA_API_KEY");
+    Deno.env.delete("SUPADATA_TRANSCRIPT_LANG");
+  }
 });
 
 Deno.test("section cleanup removes duplicate headings and model-created source links", () => {

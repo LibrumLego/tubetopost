@@ -7,6 +7,6 @@ export function renderMarkdown(markdown: string): string {
     allowedAttributes: { a: ["href", "title", "rel"] },
     allowedSchemes: ["https", "http"],
     allowProtocolRelative: false,
-    transformTags: { a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }) },
+    transformTags: { a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer nofollow ugc" }) },
   });
 }

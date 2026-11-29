@@ -2,14 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
 import { signOut } from "@/lib/auth-actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 async function HeaderNav() {
   const user = await getUser();
   if (!user) {
     return (
-      <Link href="/login">
-        <Button size="sm">로그인</Button>
+      <Link href="/login" className={buttonVariants({ size: "sm" })}>
+        로그인
       </Link>
     );
   }

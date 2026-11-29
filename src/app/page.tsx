@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { createPublicClient } from "@/lib/supabase/public";
+import { cn } from "@/lib/utils";
 
 async function RecentPublicPosts() {
   const db = await createPublicClient();
@@ -54,11 +55,15 @@ function HeroCta() {
   const href = "/demo";
   const label = "로그인 없이 데모 체험";
   return (
-    <Link href={href}>
-      <Button size="lg" className="h-12 px-7 text-base shadow-lg shadow-accent-brand/20 bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand/90">
-        {label}
-        <svg className="ml-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
-      </Button>
+    <Link
+      href={href}
+      className={cn(
+        buttonVariants({ size: "lg" }),
+        "h-12 px-7 text-base shadow-lg shadow-accent-brand/20 bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand/90",
+      )}
+    >
+      {label}
+      <svg className="ml-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
     </Link>
   );
 }
@@ -78,7 +83,7 @@ export default function LandingPage() {
             </div>
           </div>
           <h1 className="mx-auto mt-6 max-w-4xl text-center text-5xl font-bold tracking-tight text-balance sm:text-6xl md:text-7xl">
-            영상 대신,
+            영상 대신,{" "}
             <br className="sm:hidden" />
             <span className="relative inline-block px-2">
               <span className="relative z-10">읽는 글</span>
@@ -86,17 +91,17 @@ export default function LandingPage() {
             </span>
             로 보세요
           </h1>
-          <p className="mx-auto mt-7 max-w-xl text-center text-lg leading-relaxed text-muted-foreground text-pretty">
+          <p className="mx-auto mt-7 max-w-xl break-keep text-center text-lg leading-relaxed text-muted-foreground text-pretty">
             유튜브 URL 하나로 자막을 추출하고, 편집 가능한 한국어 블로그 글로 재구성합니다.
           </p>
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
             <Suspense fallback={<Button size="lg" className="h-12 px-7 text-base" disabled>준비 중</Button>}>
               <HeroCta />
             </Suspense>
-            <a href="/project" className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+            <Link href="/project" className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
               설계와 운영 경험
-              <svg className="h-4 w-4 transition-transform group-hover:translate-y-0.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
-            </a>
+              <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
+            </Link>
           </div>
           <p className="mx-auto mt-5 max-w-xl text-center text-xs leading-relaxed text-muted-foreground">예시 데모는 실제 AI 호출이나 서버 저장을 하지 않습니다. 실제 변환은 로그인과 운영 한도가 적용됩니다.</p>
           <div className="mt-16 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-muted-foreground">
