@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { getUser } from "@/lib/auth";
 import { createPublicClient } from "@/lib/supabase/public";
 import { cn } from "@/lib/utils";
 
@@ -51,9 +52,10 @@ async function RecentPublicPosts() {
   );
 }
 
-function HeroCta() {
-  const href = "/demo";
-  const label = "로그인 없이 데모 체험";
+async function HeroCta() {
+  const user = await getUser();
+  const href = user ? "/app" : "/login";
+  const label = user ? "내 작업에서 변환하기" : "무료로 변환 시작하기";
   return (
     <Link
       href={href}
@@ -64,6 +66,21 @@ function HeroCta() {
     >
       {label}
       <svg className="ml-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
+    </Link>
+  );
+}
+
+async function FooterCta() {
+  const user = await getUser();
+  return (
+    <Link
+      href={user ? "/app" : "/login"}
+      className={cn(
+        buttonVariants({ size: "lg" }),
+        "h-12 px-7 text-base bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand/90",
+      )}
+    >
+      {user ? "변환 시작하기 →" : "무료로 시작하기 →"}
     </Link>
   );
 }
@@ -79,7 +96,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-fit">
             <div className="inline-flex items-center gap-2 rounded-full border bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-accent-brand" aria-hidden />
-              직접 만들고 배포한 서비스 · Portfolio
+              무료로 시작하는 유튜브 → 블로그 변환
             </div>
           </div>
           <h1 className="mx-auto mt-6 max-w-4xl text-center text-5xl font-bold tracking-tight text-balance sm:text-6xl md:text-7xl">
@@ -98,24 +115,24 @@ export default function LandingPage() {
             <Suspense fallback={<Button size="lg" className="h-12 px-7 text-base" disabled>준비 중</Button>}>
               <HeroCta />
             </Suspense>
-            <Link href="/project" className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-              설계와 운영 경험
+            <Link href="/demo" className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+              로그인 없이 예시 체험
               <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
             </Link>
           </div>
-          <p className="mx-auto mt-5 max-w-xl text-center text-xs leading-relaxed text-muted-foreground">예시 데모는 실제 AI 호출이나 서버 저장을 하지 않습니다. 실제 변환은 로그인과 운영 한도가 적용됩니다.</p>
+          <p className="mx-auto mt-5 max-w-xl text-center text-xs leading-relaxed text-muted-foreground">자막이 있는 20분 이하 유튜브 영상을 무료로 변환할 수 있습니다. 결과는 기본 비공개로 저장됩니다.</p>
           <div className="mt-16 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <svg className="h-4 w-4 text-accent-brand" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
-              로그인 없는 예시 체험
+              Google·이메일 간편 로그인
             </div>
             <div className="flex items-center gap-1.5">
               <svg className="h-4 w-4 text-accent-brand" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
-              실제 생성 결과 공개
+              원본 자막 대조 편집기
             </div>
             <div className="flex items-center gap-1.5">
               <svg className="h-4 w-4 text-accent-brand" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
-              설계·검증 과정 소개
+              Markdown 복사·원클릭 공개
             </div>
           </div>
         </div>
@@ -202,13 +219,16 @@ export default function LandingPage() {
           <div className="absolute inset-x-0 top-0 h-40 accent-glow opacity-70" aria-hidden />
           <div className="relative mx-auto max-w-xl text-center">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-balance">
-              화면 너머의 설계도
+              지금 바로 첫 영상을
               <br />
-              <span className="text-accent-brand">함께 살펴</span>보세요.
+              <span className="text-accent-brand">읽는 글</span>로 바꿔보세요.
             </h2>
-            <p className="mt-5 text-muted-foreground text-pretty">비동기 처리, 자동저장 충돌, 권한과 비용 제한까지. 서비스로 내놓으며 해결한 문제를 기록했습니다.</p>
-            <div className="mt-10">
-              <Link href="/project" className="inline-flex min-h-12 items-center rounded-xl bg-accent-brand px-7 font-medium text-accent-brand-foreground">설계와 운영 경험 보기 →</Link>
+            <p className="mt-5 break-keep text-muted-foreground text-pretty">다시 보고 싶은 강연이나 기술 영상을 붙여넣으면, 원문과 대조하며 다듬을 수 있는 초안을 만들어 드립니다.</p>
+            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+              <Suspense fallback={<Button size="lg" className="h-12 px-7 text-base" disabled>준비 중</Button>}>
+                <FooterCta />
+              </Suspense>
+              <Link href="/demo" className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">예시 먼저 살펴보기</Link>
             </div>
           </div>
         </div>
@@ -222,14 +242,14 @@ export default function LandingPage() {
               <p className="text-xs text-muted-foreground">유튜브 영상을 읽는 글로 바꾸는 서비스</p>
             </div>
             <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <Link href="/demo" className="hover:text-foreground">데모 체험</Link>
-              <Link href="/project" className="hover:text-foreground">프로젝트 소개</Link>
-              <Link href="/beta" className="hover:text-foreground">실제 변환 이용 안내</Link>
+              <Link href="/demo" className="hover:text-foreground">예시 데모</Link>
+              <Link href="/beta" className="hover:text-foreground">이용 안내</Link>
+              <Link href="/project" className="hover:text-foreground">만든 과정</Link>
               <Link href="/login" className="hover:text-foreground">로그인</Link>
             </nav>
           </div>
           <div className="mt-8 border-t pt-6 text-xs text-muted-foreground">
-            © 2026 TubeToPost. 배포된 개인 프로젝트입니다. AI 초안의 사실과 표현은 원문 대조가 필요합니다.
+            © 2026 TubeToPost. AI 초안의 사실과 표현은 공개 전 원문 대조가 필요합니다.
           </div>
         </div>
       </footer>

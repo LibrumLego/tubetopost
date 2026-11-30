@@ -10,11 +10,11 @@ function statusVariant(status: JobSummary["status"]): "default" | "secondary" | 
   return "secondary";
 }
 
-export function JobCard({ job }: { job: JobSummary }) {
+export function JobCard({ job, post = null }: { job: JobSummary; post?: { slug: string; is_public: boolean } | null }) {
   const inProgress = isInProgress(job.status);
   const postDeleted = job.status === "done" && !job.post_id;
   return (
-    <div className="flex items-center gap-4 rounded-lg border p-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3 sm:flex-nowrap sm:gap-4">
       <Link
         href={job.status === "done" && job.post_id ? `/app/posts/${job.post_id}/edit` : `/app/jobs/${job.id}`}
         className="flex items-center gap-4 flex-1 min-w-0"
@@ -30,8 +30,11 @@ export function JobCard({ job }: { job: JobSummary }) {
         />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{job.video_title ?? "제목을 불러오는 중…"}</div>
-          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Badge variant={postDeleted ? "secondary" : statusVariant(job.status)}>{postDeleted ? "글 삭제됨" : JOB_STATUS_LABELS[job.status]}</Badge>
+            {job.status === "done" && job.post_id && post && (
+              <Badge variant={post.is_public ? "outline" : "secondary"}>{post.is_public ? "공개 중" : "비공개"}</Badge>
+            )}
             <span>{formatRelativeTime(job.created_at)}</span>
           </div>
           {job.error && (
@@ -39,10 +42,15 @@ export function JobCard({ job }: { job: JobSummary }) {
           )}
         </div>
       </Link>
-      <div className="shrink-0">
+      <div className="flex shrink-0 items-center gap-2">
+        {job.status === "done" && job.post_id && post?.is_public && (
+          <Link href={`/post/${post.slug}`} className={buttonVariants({ size: "sm", variant: "ghost" })}>
+            공개 글
+          </Link>
+        )}
         {job.status === "done" && job.post_id && (
           <Link href={`/app/posts/${job.post_id}/edit`} className={buttonVariants({ size: "sm", variant: "outline" })}>
-            결과 보기
+            편집하기
           </Link>
         )}
         {inProgress && (
