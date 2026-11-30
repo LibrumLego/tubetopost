@@ -7,7 +7,7 @@ import { BetaTracker } from "@/components/shared/beta-tracker";
 
 export const metadata: Metadata = {
   title: "TubeToPost",
-  description: "유튜브 영상을 블로그 글로 변환하는 서비스",
+  description: "유튜브 자막을 한국어 블로그 초안으로 바꾸는 풀스택 포트폴리오. 로그인 없이 데모와 기술 사례를 볼 수 있습니다.",
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 

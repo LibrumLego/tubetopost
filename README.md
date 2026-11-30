@@ -2,14 +2,13 @@
 
 <p align="right"><sub>한국어 · <a href="README.en.md">English</a></sub></p>
 
-**YouTube 자막을 검수하고 편집할 수 있는 한국어 블로그 초안으로 바꾸는 웹 서비스**
+**YouTube 자막을 편집 가능한 한국어 블로그 초안으로 바꾸는 풀스택 포트폴리오**
 
-영상 URL 입력부터 자막 추출, 비동기 생성, 글 편집과 공개 페이지까지 연결했습니다. 생성 결과를 완성된 사실로 취급하지 않고, 사람이 원문과 대조해 편집한 뒤 공개하는 흐름을 제공합니다.
+영상 URL 입력부터 자막 추출, 비동기 생성, 원문 대조와 편집, 공개 페이지까지 구현했습니다. 생성 작업이 중단되면 만료된 작업을 복구하고 사용자가 재시도할 수 있도록 했습니다. 여러 화면에서 동시에 편집하면 저장 충돌을 감지합니다.
 
 <p>
   <a href="https://tubetopost.vercel.app/demo"><img src="https://img.shields.io/badge/Live%20Demo-%EC%B2%B4%ED%97%98-6554C0?style=for-the-badge" alt="라이브 데모"></a>
   <a href="https://tubetopost.vercel.app/project"><img src="https://img.shields.io/badge/Case%20Study-%EA%B5%AC%ED%98%84%20%EC%82%AC%EB%A1%80-334155?style=for-the-badge" alt="기술 사례"></a>
-  <a href="https://github.com/LibrumLego/tubetopost"><img src="https://img.shields.io/badge/Source-GitHub-181717?style=for-the-badge&logo=github" alt="GitHub 소스"></a>
 </p>
 
 ## 먼저 둘러보기
@@ -17,7 +16,6 @@
 1. [로그인 없는 데모](https://tubetopost.vercel.app/demo) — 검수한 샘플 글을 살펴보고 제목을 브라우저에서 수정하며 Markdown 복사를 체험합니다. 실제 생성 요청이나 저장은 하지 않습니다.
 2. [검수해 공개한 글](https://tubetopost.vercel.app/post/exploring-procrastin) — 원문 대조 후 공개한 결과물입니다.
 3. [기술 사례 설명](https://tubetopost.vercel.app/project) — 비동기 작업, 저장 충돌, 권한과 비용 제어의 설계 선택을 확인합니다.
-4. [GitHub 소스 코드](https://github.com/LibrumLego/tubetopost)
 
 ## 제품 화면
 
@@ -73,7 +71,7 @@ Next.js 16 App Router · React 19 · TypeScript · Tailwind CSS v4 · Supabase A
 
 프로젝트 기록에는 TED와 TypeScript 영상의 실제 변환, 입력 제한, 편집 충돌 및 DB 권한·복구 검증이 남아 있습니다. 2026-10-28 기록 기준으로 lint, TypeScript, 프로덕션 빌드, Deno 워커 테스트와 회귀 스크립트를 확인했습니다. 자세한 재현 절차와 결과는 [안정성 검증](docs/reliability.md), [배포 기록](docs/deployment.md), [보안 검토](docs/security-review-2026-10-16.md)에 정리했습니다.
 
-- 변환과 편집에는 이메일 매직링크 로그인이 필요합니다. 데모만 로그인 없이 체험할 수 있습니다.
+- 실제 변환과 저장에는 Google 또는 이메일 매직링크 로그인이 필요합니다. 예시 데모와 공개 글은 로그인 없이 볼 수 있습니다.
 - 자막이 없거나 영상 길이를 확인할 수 없으면 변환하지 않습니다.
 - 영속 큐, 자동 재실행, Whisper 대체 경로는 구현하지 않았습니다.
 - 생성문은 사실 정확성을 보장하지 않습니다. 수치·번역·용어를 사람이 검수해야 합니다.

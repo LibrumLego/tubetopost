@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { getUser } from "@/lib/auth";
+import { buttonVariants } from "@/components/ui/button";
 import { createPublicClient } from "@/lib/supabase/public";
 import { cn } from "@/lib/utils";
 
@@ -52,39 +51,6 @@ async function RecentPublicPosts() {
   );
 }
 
-async function HeroCta() {
-  const user = await getUser();
-  const href = user ? "/app" : "/login";
-  const label = user ? "내 작업에서 변환하기" : "무료로 변환 시작하기";
-  return (
-    <Link
-      href={href}
-      className={cn(
-        buttonVariants({ size: "lg" }),
-        "h-12 px-7 text-base shadow-lg shadow-accent-brand/20 bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand/90",
-      )}
-    >
-      {label}
-      <svg className="ml-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
-    </Link>
-  );
-}
-
-async function FooterCta() {
-  const user = await getUser();
-  return (
-    <Link
-      href={user ? "/app" : "/login"}
-      className={cn(
-        buttonVariants({ size: "lg" }),
-        "h-12 px-7 text-base bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand/90",
-      )}
-    >
-      {user ? "변환 시작하기 →" : "무료로 시작하기 →"}
-    </Link>
-  );
-}
-
 export default function LandingPage() {
   return (
     <main className="flex-1">
@@ -96,35 +62,33 @@ export default function LandingPage() {
           <div className="mx-auto max-w-fit">
             <div className="inline-flex items-center gap-2 rounded-full border bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-accent-brand" aria-hidden />
-              무료로 시작하는 유튜브 → 블로그 변환
+              TubeToPost · 포트폴리오 프로젝트
             </div>
           </div>
           <h1 className="mx-auto mt-6 max-w-4xl text-center text-5xl font-bold tracking-tight text-balance sm:text-6xl md:text-7xl">
-            영상 대신,{" "}
+            유튜브 자막을{" "}
             <br className="sm:hidden" />
             <span className="relative inline-block px-2">
-              <span className="relative z-10">읽는 글</span>
+              <span className="relative z-10">블로그 초안</span>
               <span className="absolute inset-x-0 bottom-1 h-3 bg-accent-brand/20 -skew-x-6" aria-hidden />
             </span>
-            로 보세요
+            으로
           </h1>
           <p className="mx-auto mt-7 max-w-xl break-keep text-center text-lg leading-relaxed text-muted-foreground text-pretty">
-            유튜브 URL 하나로 자막을 추출하고, 편집 가능한 한국어 블로그 글로 재구성합니다.
+            영상 자막을 한국어 초안으로 재구성합니다. 원문 구간을 확인하고 글을 다듬어 공개하는 흐름을 구현했습니다.
           </p>
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-            <Suspense fallback={<Button size="lg" className="h-12 px-7 text-base" disabled>준비 중</Button>}>
-              <HeroCta />
-            </Suspense>
-            <Link href="/demo" className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-              로그인 없이 예시 체험
-              <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
+            <Link href="/demo" className={cn(buttonVariants({ size: "lg" }), "h-12 bg-accent-brand px-7 text-base text-accent-brand-foreground hover:bg-accent-brand/90")}>
+              로그인 없이 데모 체험
+            </Link>
+            <Link href="/project" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 px-7 text-base")}>
+              기술 사례 보기
             </Link>
           </div>
-          <p className="mx-auto mt-5 max-w-xl text-center text-xs leading-relaxed text-muted-foreground">자막이 있는 20분 이하 유튜브 영상을 무료로 변환할 수 있습니다. 결과는 기본 비공개로 저장됩니다.</p>
           <div className="mt-16 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <svg className="h-4 w-4 text-accent-brand" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
-              Google·이메일 간편 로그인
+              변환 진행 상태와 실패 복구
             </div>
             <div className="flex items-center gap-1.5">
               <svg className="h-4 w-4 text-accent-brand" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
@@ -219,16 +183,12 @@ export default function LandingPage() {
           <div className="absolute inset-x-0 top-0 h-40 accent-glow opacity-70" aria-hidden />
           <div className="relative mx-auto max-w-xl text-center">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-balance">
-              지금 바로 첫 영상을
-              <br />
-              <span className="text-accent-brand">읽는 글</span>로 바꿔보세요.
+              생성부터 발행까지의 설계
             </h2>
-            <p className="mt-5 break-keep text-muted-foreground text-pretty">다시 보고 싶은 강연이나 기술 영상을 붙여넣으면, 원문과 대조하며 다듬을 수 있는 초안을 만들어 드립니다.</p>
+            <p className="mt-5 break-keep text-muted-foreground text-pretty">변환 작업의 중복 처리와 실패 복구, 편집 충돌, 호출 비용 제한을 어떻게 다뤘는지 확인할 수 있습니다.</p>
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Suspense fallback={<Button size="lg" className="h-12 px-7 text-base" disabled>준비 중</Button>}>
-                <FooterCta />
-              </Suspense>
-              <Link href="/demo" className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">예시 먼저 살펴보기</Link>
+              <Link href="/project" className={cn(buttonVariants({ size: "lg" }), "h-12 px-7 text-base")}>기술 사례 읽기</Link>
+              <a href="https://github.com/LibrumLego/tubetopost" className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">GitHub 소스 보기</a>
             </div>
           </div>
         </div>
@@ -239,7 +199,7 @@ export default function LandingPage() {
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div className="space-y-1">
               <div className="font-semibold">TubeToPost</div>
-              <p className="text-xs text-muted-foreground">유튜브 영상을 읽는 글로 바꾸는 서비스</p>
+              <p className="text-xs text-muted-foreground">유튜브 자막을 블로그 초안으로 바꾸는 포트폴리오</p>
             </div>
             <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
               <Link href="/demo" className="hover:text-foreground">예시 데모</Link>

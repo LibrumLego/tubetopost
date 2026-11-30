@@ -2,14 +2,13 @@
 
 <p align="right"><sub><a href="README.md">한국어</a> · English</sub></p>
 
-**Turn YouTube captions into editable Korean blog drafts.**
+**Full-stack portfolio project that turns YouTube captions into editable Korean blog drafts.**
 
-TubeToPost connects video URL submission, caption retrieval, asynchronous draft generation, editing, and publication. Generated text stays a draft: authors compare it with the source before publishing.
+TubeToPost connects video submission, caption retrieval, asynchronous draft generation, source review, and publication. Expired jobs can be recovered and retried. Revision checks detect conflicting edits across screens.
 
 <p>
   <a href="https://tubetopost.vercel.app/demo"><img src="https://img.shields.io/badge/Live%20Demo-Try%20it-6554C0?style=for-the-badge" alt="Live demo"></a>
   <a href="https://tubetopost.vercel.app/project"><img src="https://img.shields.io/badge/Case%20Study-Engineering-334155?style=for-the-badge" alt="Engineering case study"></a>
-  <a href="https://github.com/LibrumLego/tubetopost"><img src="https://img.shields.io/badge/Source-GitHub-181717?style=for-the-badge&logo=github" alt="GitHub source"></a>
 </p>
 
 ## Product preview
@@ -30,7 +29,6 @@ TubeToPost connects video URL submission, caption retrieval, asynchronous draft 
 1. [Login-free demo](https://tubetopost.vercel.app/demo) — explore a reviewed sample article, edit its title in the browser, and copy Markdown. It does not call the generation API or save changes.
 2. [Reviewed public article](https://tubetopost.vercel.app/post/exploring-procrastin) — read a result checked against its source video.
 3. [Engineering case study](https://tubetopost.vercel.app/project) — see the design decisions for background jobs, edit conflicts, access control, and cost limits.
-4. [GitHub source](https://github.com/LibrumLego/tubetopost)
 
 ## Engineering decisions
 
@@ -66,7 +64,7 @@ Next.js 16 App Router · React 19 · TypeScript · Tailwind CSS v4 · Supabase A
 
 Project records include completed conversions for TED and TypeScript videos, input-limit checks, edit-conflict checks, and database permission and recovery checks. As recorded on 2026-10-28, lint, TypeScript, production build, Deno worker tests, and regression scripts passed. See [reliability verification](docs/reliability.md), [deployment records](docs/deployment.md), and the [security review](docs/security-review-2026-10-16.md) for details.
 
-- Conversion and editing require email magic-link sign-in. Only the sample demo is login-free.
+- Live conversion and saving require Google or email magic-link sign-in. The sample demo and public articles are available without signing in.
 - The app declines conversion when captions are unavailable or video duration cannot be verified.
 - A durable queue, automatic replay, and Whisper fallback are not implemented.
 - Generated text is not guaranteed to be factually accurate; people should review numbers, translations, and terminology.
