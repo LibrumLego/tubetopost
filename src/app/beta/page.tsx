@@ -2,24 +2,27 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BetaWindow } from "@/components/shared/beta-window";
 
-export const metadata = { title: "실제 변환 이용 안내 | TubeToPost" };
+export const metadata = { title: "이용 안내 | TubeToPost" };
 
 export default function BetaPage() {
   return (
     <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-14">
-      <h1 className="text-3xl font-bold">실제 변환 이용 안내</h1>
-      <p className="leading-relaxed text-muted-foreground">현재는 서비스 개발·배포 경험을 소개하는 포트폴리오로 운영합니다. 로그인 없는 예시 체험은 베타 일정과 관계없이 볼 수 있으며, 실제 신규 변환은 아래 운영 상태와 계정 한도에 따라 제한됩니다.</p>
-      <Link href="/demo" className="inline-block font-medium underline underline-offset-4">로그인 없이 데모 체험하기 →</Link>
+      <h1 className="text-3xl font-bold">이용 안내</h1>
+      <p className="leading-relaxed text-muted-foreground">TubeToPost는 자막이 있는 유튜브 영상을 읽고 편집할 수 있는 한국어 블로그 초안으로 바꿔주는 무료 서비스입니다. 현재 운영 비용을 안전하게 유지하기 위해 계정별 월 한도와 서비스 전체 일일 한도를 두고 운영합니다.</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/login" className="inline-block font-medium underline underline-offset-4">무료로 변환 시작하기 →</Link>
+        <Link href="/demo" className="inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">로그인 없이 예시 체험</Link>
+      </div>
       <Suspense fallback={null}><BetaWindow /></Suspense>
       <section className="space-y-3 leading-relaxed">
-        <h2 className="text-xl font-semibold">영상 내용을 글로 정리해 보세요</h2>
-        <p>자막이 있는 20분 이하 유튜브 영상을 대상으로 구현했습니다. 일반 계정에는 월 완료 횟수 제한이 적용되며, 현재 한도와 신규 변환 가능 여부는 로그인 후 앱에서 확인할 수 있습니다. 실패한 변환은 완료 횟수에서 차감하지 않으며 재시도와 전체 처리량에는 별도 제한이 있습니다.</p>
-        <p>베타의 전체 처리 한도에 도달하거나 다른 변환이 진행 중이면 잠시 이용이 제한될 수 있습니다. AI가 만든 초안의 사실과 표현을 원본에서 확인한 뒤 사용해 주세요.</p>
-        <p>변환 결과는 기본 비공개입니다. 작성자가 직접 공개를 선택하면 누구나 볼 수 있고 검색에 노출될 수 있습니다.</p>
+        <h2 className="text-xl font-semibold">변환 기준과 한도</h2>
+        <p>자막이 있는 20분 이하 유튜브 영상을 지원합니다. 일반 계정에는 월 완료 횟수 제한이 적용되며, 현재 남은 한도는 로그인 후 앱에서 바로 확인할 수 있습니다. 실패한 변환은 월 완료 횟수에서 차감하지 않습니다.</p>
+        <p>서비스 전체 일일 한도에 도달하면 다음 날 오전 9시(한국 시간)에 자동 초기화됩니다. AI가 만든 초안은 사실 정확성을 보장하지 않으므로, 공개 전 원본 자막과 대조해 확인해 주세요.</p>
+        <p>변환 결과는 기본 비공개로 저장됩니다. 작성자가 직접 공개를 켜면 누구나 링크로 읽을 수 있고 검색에 노출될 수 있습니다.</p>
       </section>
       <section className="space-y-3 leading-relaxed">
-        <h2 className="text-xl font-semibold">프로젝트를 더 알아보려면</h2>
-        <p>현재는 결제·광고·추가 변환 팩 출시보다 핵심 사용 흐름과 검증 기록을 정리하는 데 집중합니다. 이전 베타와 수익화 검토는 개발 과정의 기록으로 남깁니다.</p>
+        <h2 className="text-xl font-semibold">설계와 기술 구현</h2>
+        <p>비동기 작업 처리, 저장 충돌 방지, 권한과 비용 제어 등 서비스 구현 과정은 별도 안내 페이지에 정리해 두었습니다.</p>
         <Link href="/project" className="inline-block font-medium underline underline-offset-4">설계와 운영 경험 보기 →</Link>
       </section>
       <section className="space-y-3 leading-relaxed">

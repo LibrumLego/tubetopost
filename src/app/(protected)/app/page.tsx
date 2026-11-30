@@ -32,12 +32,24 @@ async function AppContent() {
   const usedThisMonth = profileRes.data?.used_this_month ?? 0;
   const quotaRemaining = Math.max(0, monthlyQuota - usedThisMonth);
   const jobs = (jobsRes.data ?? []).map(toJobSummary);
+  const postIds = jobs.map((job) => job.post_id).filter((id): id is string => Boolean(id));
+  const postMetaById = new Map<string, { slug: string; is_public: boolean }>();
+  if (postIds.length > 0) {
+    const { data: postRows } = await supabase
+      .from("posts")
+      .select("id,slug,is_public")
+      .eq("user_id", user.id)
+      .in("id", postIds);
+    for (const row of postRows ?? []) {
+      postMetaById.set(row.id as string, { slug: row.slug as string, is_public: Boolean(row.is_public) });
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-10 p-4 sm:p-8">
       <BetaWindow />
       <section className="space-y-4">
-        <p className="text-sm text-muted-foreground">포트폴리오 운영 · 자막이 있는 20분 이하 영상 · <Link href="/beta" className="underline underline-offset-4">실제 변환 이용 안내</Link></p>
+        <p className="text-sm text-muted-foreground">자막이 있는 20분 이하 유튜브 영상 · <Link href="/beta" className="underline underline-offset-4">이용 안내</Link></p>
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold">변환 시작</h1>
           <p className="text-sm text-muted-foreground">
@@ -57,7 +69,7 @@ async function AppContent() {
         ) : (
           <div className="space-y-2">
             {jobs.map((job) => (
-              <JobCard key={job.id} job={job} />
+              <JobCard key={job.id} job={job} post={job.post_id ? postMetaById.get(job.post_id) ?? null : null} />
             ))}
           </div>
         )}
